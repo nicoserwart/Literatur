@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Literatur Karteikarten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f2eb;
+    --surface: #fffef9;
+    --surface2: #f0ede4;
+    --border: #d8d3c8;
+    --border-dark: #b8b2a5;
+    --text: #1a1916;
+    --text-muted: #6b6860;
+    --text-faint: #9c998f;
+    --accent-romantik: #7a3728;
+    --accent-romantik-bg: #f7ede9;
+    --accent-aufklaerung: #2a4a6b;
+    --accent-aufklaerung-bg: #e8eff7;
+    --accent-gegenwart: #2d5a3d;
+    --accent-gegenwart-bg: #e8f3ec;
+    --accent-exil: #7a5a1a;
+    --accent-exil-bg: #f7f0e0;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  h1.app-title {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 1.6rem;
+    font-weight: 400;
+    text-align: center;
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.01em;
+  }
+
+  .app-subtitle {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-faint);
+    margin-bottom: 2rem;
+    font-style: italic;
+    font-family: 'Libre Baskerville', serif;
+  }
+
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .tab-btn {
+    padding: 7px 15px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    border-radius: 99px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 400;
+  }
+  .tab-btn:hover { background: var(--surface2); color: var(--text); }
+  .tab-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 500; }
+
+  /* MODE BUTTONS */
+  .mode-toggle {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .mode-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn:hover { background: var(--surface2); }
+  .mode-btn.active { background: var(--surface2); color: var(--text); border-color: var(--border-dark); font-weight: 500; }
+
+  /* PROGRESS */
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--text-muted);
+    border-radius: 2px;
+    transition: width 0.35s ease;
+  }
+
+  /* CARD */
+  .card-container {
+    perspective: 1200px;
+    width: 100%;
+    margin-bottom: 0.75rem;
+    min-height: 260px;
+  }
+  .card-inner {
+    position: relative;
+    width: 100%;
+    min-height: 260px;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    min-height: 260px;
+    padding: 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .card-back { transform: rotateY(180deg); }
+
+  /* CARD FRONT */
+  .card-front { display: flex; flex-direction: column; gap: 0.75rem; }
+  .epoch-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 99px;
+    width: fit-content;
+  }
+  .badge-romantik { background: var(--accent-romantik-bg); color: var(--accent-romantik); }
+  .badge-aufklaerung { background: var(--accent-aufklaerung-bg); color: var(--accent-aufklaerung); }
+  .badge-gegenwart { background: var(--accent-gegenwart-bg); color: var(--accent-gegenwart); }
+  .badge-exil { background: var(--accent-exil-bg); color: var(--accent-exil); }
+
+  .card-meta { font-size: 11px; color: var(--text-faint); }
+  .card-question {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 1.2rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--text);
+    flex: 1;
+  }
+  .card-hint { font-size: 11px; color: var(--text-faint); font-style: italic; margin-top: auto; }
+
+  /* CARD BACK */
+  .card-back { display: flex; flex-direction: column; gap: 0.75rem; }
+  .answer-label-top { font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; }
+
+  .steckbrief-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sb-row { display: flex; flex-direction: column; gap: 3px; }
+  .sb-label { font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; }
+  .sb-value { font-size: 13.5px; color: var(--text); line-height: 1.5; }
+
+  .answer-text {
+    font-family: 'Libre Baskerville', serif;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  .answer-prose { font-size: 13.5px; line-height: 1.65; color: var(--text); }
+  .answer-prose b { font-weight: 500; }
+
+  .motiv-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .motiv-tag {
+    font-size: 12px;
+    padding: 4px 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+  }
+
+  /* NAV */
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 0.5rem;
+  }
+  .nav-btn {
+    padding: 8px 18px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { background: var(--surface2); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .counter { font-size: 12px; color: var(--text-faint); margin: 0 auto; }
+  .flip-hint { font-size: 11px; color: var(--text-faint); text-align: center; margin-top: 0.5rem; font-style: italic; }
+
+  /* SEPARATOR */
+  .sep { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 class="app-title">Literatur Karteikarten</h1>
+  <p class="app-subtitle">Ergänzungsprüfung / Fachmaturität Pädagogik</p>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" onclick="setMode('steckbrief')" id="mode-steckbrief">Steckbrief</button>
+    <button class="mode-btn" onclick="setMode('fragen')" id="mode-fragen">Lernfragen</button>
+    <button class="mode-btn" onclick="setMode('motive')" id="mode-motive">Motive &amp; Figuren</button>
+    <button class="mode-btn" onclick="setMode('pruefung')" id="mode-pruefung">Prüfungssätze</button>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+  <div class="card-container">
+    <div class="card-inner" id="card" onclick="flipCard()">
+      <div class="card-face card-front" id="card-front"></div>
+      <div class="card-face card-back" id="card-back"></div>
+    </div>
+  </div>
+  <p class="flip-hint" id="flip-hint">Karte anklicken zum Umdrehen</p>
+
+  <div class="nav">
+    <button class="nav-btn" id="btn-prev" onclick="prevCard()">← Zurück</button>
+    <span class="counter" id="counter"></span>
+    <button class="nav-btn" id="btn-next" onclick="nextCard()">Weiter →</button>
+  </div>
+</div>
+
+<script>
+const books = [
+  {
+    id: 'sandmann',
+    title: 'Der Sandmann',
+    autor: 'E. T. A. Hoffmann',
+    autorFull: 'Ernst Theodor Amadeus Hoffmann (geb. Ernst Theodor Wilhelm Hoffmann)',
+    geburtsjahr: '24. Jan. 1776, Königsberg',
+    sterbejahr: '25. Juni 1822, Berlin',
+    beruf: 'Jurist (Beruf), Schriftsteller, Komponist, Musikdirektor, Zeichner, Karikaturist (Leidenschaft)',
+    erscheinung: '1816 (in: Nachtstücke, Bd. 1)',
+    gattung: 'Erzählung / Nachtstück',
+    epoche: 'Schwarze Romantik',
+    epocheDesc: 'Nicht nur Sehnsucht & Fantasie, sondern Angst, Nacht, Wahnsinn und seelische Abgründe',
+    badge: 'badge-romantik',
+    badgeText: 'Schwarze Romantik',
+    schreibstil: 'Briefform am Anfang · unzuverlässiges Erzählen · Perspektivwechsel · bildreiche Sprache (Ausrufe, Wiederholungen, Lautmalerei) · Mehrdeutigkeit · Romantische Elemente (Nacht, Traum, Doppelgänger)',
+    motive: ['Augenmotiv / Sehen', 'Wahnsinn', 'Automatenmotiv', 'Realität vs. Fantasie', 'Doppelgänger', 'Tag und Nacht', 'Perspektiv / Fernglas', 'Vernunft vs. Romantik'],
+    figuren: [
+      { name: 'Nathanael', rolle: 'Student, Hauptfigur, Verlobter Claras', deutung: 'Romantische Künstlernatur; traumatisiert; unzuverlässige Wahrnehmung; scheitert an Wahn und Projektion' },
+      { name: 'Clara', rolle: 'Verlobte Nathanaels, Schwester Lothars', deutung: 'Verkörperung von Vernunft und Aufklärung; versucht rational zu erklären, unterschätzt aber Nathanaels Trauma' },
+      { name: 'Coppelius / Coppola', rolle: 'Advokat (Kindheit) / Wetterglashändler – Doppelgänger', deutung: 'Unheimliche Vater-/Teufelsfigur; Auslöser des Kindheitstraumas; verstärkt Nathanaels Wahrnehmungsverzerrung' },
+      { name: 'Olimpia', rolle: 'Automatenpuppe, angebliche Tochter Spalanzanis', deutung: 'Projektionsfläche für Nathanael; Kritik an künstlicher Gesellschaft und passivem Frauenbild; zeigt Nathanaels Narzissmus' },
+      { name: 'Spalanzani', rolle: 'Professor, Erfinder Olimpias', deutung: 'Wissenschaftlicher Ehrgeiz und Hochmut; täuscht Gesellschaft und Nathanael' },
+      { name: 'Lothar', rolle: 'Claras Bruder, Freund Nathanaels', deutung: 'Verteidigt Clara; rettet sie am Ende vor Nathanael' },
+      { name: 'Siegmund', rolle: 'Studienfreund Nathanaels', deutung: 'Stimme der Vernunft; erkennt, dass Olimpia unheimlich und nicht menschlich wirkt' },
+      { name: 'Mutter / Vater', rolle: 'Eltern Nathanaels', deutung: 'Mutter beruhigt, nimmt Angst aber nicht ernst; Vater geheimnisvoll, stirbt bei Experimenten mit Coppelius' },
+    ],
+    kernfrage: 'Ist Nathanael Opfer dunkler Mächte oder seines eigenen Wahns?',
+    pruefungssaetze: [
+      'Der Sandmann ist eine Erzählung der Schwarzen Romantik, weil Hoffmann nicht nur Fantasie und Gefühl zeigt, sondern auch Wahnsinn, Angst und die dunklen Seiten der Psyche.',
+      'Die zentrale Spannung besteht darin, dass der Leser nie sicher weiß, ob Nathanael Opfer übernatürlicher Mächte oder seines eigenen Wahns ist.',
+      'Das Augenmotiv ist das wichtigste Leitmotiv, weil es Wahrnehmung, Täuschung, Seele und Kontrollverlust miteinander verbindet.',
+      'Olimpia zeigt, dass Nathanael nicht wirklich liebt, sondern seine eigenen Wünsche auf eine leblose Puppe projiziert.',
+      'Clara steht für Vernunft und Aufklärung, Nathanael für romantische Fantasie; Hoffmann zeigt die Grenzen beider Haltungen.',
+      'Die Erzähltechnik ist unzuverlässig und mehrdeutig, wodurch der Leser Nathanaels Verunsicherung selbst erlebt.',
+    ],
+    zusammenfassung: 'Der <b>Student Nathanael</b> wird von Kindheit an von der Angst vor dem Sandmann verfolgt. Als Kind glaubt er, im Advokaten <b>Coppelius</b> den Sandmann erkannt zu haben – der gemeinsam mit dem Vater Experimente durchführt. Später als Student begegnet ihm <b>Coppola</b> (Wetterglashändler), den er für Coppelius hält. Er verliebt sich in <b>Olimpia</b>, die sich als Automatenpuppe des Professors <b>Spalanzani</b> entpuppt. Die Enthüllung löst Wahnsinn aus. Nathanael springt am Ende vom Turm in den Tod. Zentrale Frage: Übernatürliche Mächte oder eigener Wahn?',
+    fragen: [
+      { q: 'In welchem Jahr erschien Der Sandmann und wo?', a: '1816 – im ersten Band der Nachtstücke.' },
+      { q: 'Was ist ein Nachtstück?', a: 'Eine düstere Erzählung mit unheimlicher Stimmung, Wahnsinn, Angst und psychologischer Spannung.' },
+      { q: 'Wie lauteten Hoffmanns vollständiger Geburts- und späterer Name?', a: 'Geboren als Ernst Theodor Wilhelm Hoffmann; später nannte er sich Amadeus als Hommage an Mozart.' },
+      { q: 'Was war Hoffmanns Beruf?', a: 'Jurist von Beruf, Künstler aus Leidenschaft: Schriftsteller, Komponist, Musikdirektor, Zeichner und Karikaturist.' },
+      { q: 'Was ist das wichtigste Leitmotiv und warum?', a: 'Das Augenmotiv: steht für Wahrnehmung, Täuschung, Seele und Kontrollverlust – verbindet alle zentralen Themen.' },
+      { q: 'Was symbolisiert Olimpia?', a: 'Projektionsfläche für Nathanael; Kritik an einer mechanisch-gefühllosen Gesellschaft; Nathanaels Narzissmus.' },
+      { q: 'Wer ist Clara und was verkörpert sie?', a: 'Verlobte Nathanaels; steht für Vernunft und Aufklärung – Gegenpol zur romantischen Fantasie.' },
+      { q: 'Was ist "unzuverlässiges Erzählen"?', a: 'Man kann der Wahrnehmung der Figur nicht trauen – bei Nathanael ist unklar, was real und was Wahn ist.' },
+    ]
+  },
+  {
+    id: 'emilia',
+    title: 'Emilia Galotti',
+    autor: 'Gotthold Ephraim Lessing',
+    autorFull: 'Gotthold Ephraim Lessing',
+    geburtsjahr: '1729, Kamenz (Sachsen)',
+    sterbejahr: '1781',
+    beruf: 'Schriftsteller, Philosoph, Publizist, Kritiker und wichtiger Dramatiker der Aufklärung',
+    erscheinung: '1772 (Uraufführung 13. März 1772, Braunschweig)',
+    gattung: 'Drama / Bürgerliches Trauerspiel',
+    epoche: 'Aufklärung',
+    epocheDesc: 'Vernunft, Kritik an Absolutismus, Aufwertung des Bürgertums, moralische Selbstprüfung',
+    handlungsort: 'Guastalla und Dosalo in Norditalien; Handlung spielt innerhalb eines Tages',
+    badge: 'badge-aufklaerung',
+    badgeText: 'Aufklärung',
+    schreibstil: 'Prosa (keine Verse) · Dialoge treiben Handlung voran · Ellipsen · Monologe (Prinz & Odoardo) · Wiederholungen und Ausrufe · religiöse Sprache (Tugend, Schuld, Gott)',
+    motive: ['Tugend und Keuschheit', 'Machtmissbrauch / Willkür', 'Adel vs. bürgerliche Tugendwelt', 'Intrige', 'Rache', 'Vater-Tochter-Konflikt', 'Verführung', 'Der Dolch', 'Religion'],
+    figuren: [
+      { name: 'Emilia Galotti', rolle: 'Tochter aus niederem Adel, verlobt mit Appiani', deutung: 'Religiös, tugendhaft, ängstlich; Opfer von Machtmissbrauch und überstrengem Tugendideal' },
+      { name: 'Odoardo Galotti', rolle: 'Emilias Vater', deutung: 'Strenger Vertreter bürgerlicher Moral; will Emilia schützen, tötet sie aber → zerstörerische Seite der Tugend' },
+      { name: 'Claudia Galotti', rolle: 'Emilias Mutter', deutung: 'Fürsorglich, aber auch fasziniert vom Hof; bleibt zwischen Familie und Hofnähe gefangen' },
+      { name: 'Prinz Hettore Gonzaga', rolle: 'Herrscher von Guastalla', deutung: 'Adelige Willkür, Egoismus und Machtmissbrauch; begehrt Emilia ohne ihre Freiheit zu achten' },
+      { name: 'Marinelli', rolle: 'Kammerherr des Prinzen', deutung: 'Intrigant; setzt Wünsche des Prinzen skrupellos um und organisiert den Überfall' },
+      { name: 'Gräfin Orsina', rolle: 'Ehemalige Geliebte des Prinzen', deutung: 'Durchschaut die Intrige; intelligent und entschlossen, aber rachsüchtig und manipulierend' },
+      { name: 'Graf Appiani', rolle: 'Emilias Verlobter', deutung: 'Adeliger Gegenentwurf zum Prinzen: ehrenhaft, tugendhaft und unabhängig; wird Opfer der Intrige' },
+    ],
+    kernfrage: 'Wie weit darf Macht gehen, und was passiert, wenn Tugendideale wichtiger werden als das Leben?',
+    pruefungssaetze: [
+      'Lessing zeigt in Emilia Galotti den Konflikt zwischen adeliger Willkür und bürgerlicher Tugend.',
+      'Der Prinz ist nicht nur ein verliebter Mann, sondern ein Herrscher, der private Begierde mit politischer Macht verbindet.',
+      'Emilia wird zum Opfer einer Gesellschaft, in der weibliche Tugend höher bewertet wird als weibliches Leben.',
+      'Odoardos Tat wirkt wie Rettung, ist aber zugleich Ausdruck einer unmenschlich strengen Moral.',
+      'Der Dolch verbindet Rache, Machtkritik und tragische Lösung miteinander.',
+      'Das bürgerliche Trauerspiel macht sichtbar, dass auch private Familienkonflikte und bürgerliche Werte tragische Fallhöhe besitzen.',
+    ],
+    zusammenfassung: '<b>Emilia</b> soll den Grafen <b>Appiani</b> heiraten. Der <b>Prinz</b> begehrt sie und lässt durch <b>Marinelli</b> eine Intrige spinnen: Appiani wird getötet, Emilia ins Lustschloss gebracht. <b>Orsina</b> (ehemalige Geliebte) gibt Emilias Vater <b>Odoardo</b> einen Dolch. Emilia bittet ihren Vater, sie zu töten, damit sie ihre Tugend nicht verliert – Odoardo ersticht sie. Mutter <b>Claudia</b> versucht vermittelnd. Marinelli wird verbannt.',
+    fragen: [
+      { q: 'Was ist ein "bürgerliches Trauerspiel"?', a: 'Tragisches Drama, in dem nicht Könige/Helden im Zentrum stehen, sondern bürgerliche Werte und moralische Konflikte.' },
+      { q: 'Wo und in welcher Zeit spielt Emilia Galotti?', a: 'Guastalla und Dosalo in Norditalien; die gesamte Handlung spielt innerhalb eines einzigen Tages.' },
+      { q: 'Wer ist Marinelli und was tut er?', a: 'Kammerherr des Prinzen; Intrigant, der den Überfall auf die Kutsche organisiert und Appiani töten lässt.' },
+      { q: 'Was symbolisiert der Dolch?', a: 'Rache (Orsina), Entscheidung (Odoardo) und tragische Katastrophe – wandert von Orsina zu Odoardo.' },
+      { q: 'Was ist die Virginia-Legende und was hat Lessing damit gemacht?', a: 'Antike Legende: Vater tötet Tochter zum Schutz ihrer Ehre. Lessing übertrug sie in einen aufklärerischen Konflikt zwischen Adel und bürgerlicher Tugend.' },
+      { q: 'Was kritisiert Lessing mit dem Stück?', a: 'Höfische Willkür und Absolutismus – aber auch die zerstörerische Strenge bürgerlicher Tugendideale.' },
+      { q: 'Was bedeutet "retardierendes Moment"?', a: 'Verzögerung vor der Katastrophe, bei der kurz Hoffnung auf Rettung entsteht (4. Akt: Orsina deckt Intrige auf).' },
+      { q: 'Was sind Ellipsen im Dramenkontext?', a: 'Verkürzte, unvollständige Sätze – zeigen Eile, Aufregung, Angst und innere Spannung der Figuren.' },
+    ]
+  },
+  {
+    id: 'krawatte',
+    title: 'Ich nannte ihn Krawatte',
+    autor: 'Milena Michiko Flašar',
+    autorFull: 'Milena Michiko Flašar',
+    geburtsjahr: '1980, St. Pölten (Österreich)',
+    sterbejahr: '—',
+    beruf: 'Schriftstellerin (Wien); Studium: Germanistik und Romanistik, Universität Wien',
+    erscheinung: '2012',
+    gattung: 'Roman / Gegenwartsroman',
+    epoche: 'Gegenwartsliteratur',
+    epocheDesc: 'Moderne gesellschaftliche Probleme: Leistungsdruck, Einsamkeit, psychische Belastung, Identitätssuche',
+    badge: 'badge-gegenwart',
+    badgeText: 'Gegenwartsliteratur',
+    schreibstil: 'Ruhig, reduziert, poetisch · kurze präzise Sätze · viele Pausen und Leerstellen · melancholischer Ton · Dialoge wechseln mit inneren Rückblicken · wichtige Infos werden verzögert preisgegeben',
+    motive: ['Krawatte (Anpassung / Rolle)', 'Parkbank (Zwischenraum)', 'Schweigen', 'Sprache / Erzählen', 'Soziale Isolation', 'Scham und Schuld', 'Rolle und Maske', 'Neuanfang'],
+    figuren: [
+      { name: 'Taguchi Hiro', rolle: 'Junger Hikikomori, Erzähler', deutung: 'Rückzug, Scham, Verletzlichkeit; sucht vorsichtig den Weg zurück ins Leben' },
+      { name: 'Ohara Tetsu', rolle: 'Älterer ehemaliger Salaryman', deutung: 'Arbeitsdruck, Anpassung, Verlust; spielt weiter die Rolle des Arbeitenden obwohl er entlassen wurde' },
+      { name: 'Taguchis Mutter', rolle: 'Nebenfigur', deutung: 'Leidet unter Taguchis Isolation; steht für familiäre Sorge' },
+      { name: 'Taguchis Vater', rolle: 'Nebenfigur', deutung: 'Steht für Leistungsdruck und gesellschaftliche Erwartungen' },
+      { name: 'Oharas Frau', rolle: 'Erinnerungsfigur', deutung: 'Steht für Annahme, Liebe und Mitgefühl' },
+      { name: 'Oharas Sohn', rolle: 'Stirbt früh', deutung: 'Steht für Verlust, Schuldgefühle und zerbrechliches Leben' },
+      { name: 'Sternenmädchen', rolle: 'Mitschülerin aus Taguchis Erinnerung', deutung: 'Steht für Ausgrenzung, Schuld und die Folgen gesellschaftlicher Grausamkeit' },
+    ],
+    kernfrage: 'Wie finden Menschen, die an gesellschaftlichem Druck zerbrochen sind, durch Zuhören zurück ins Leben?',
+    pruefungssaetze: [
+      'Der Roman zeigt, wie gesellschaftlicher Leistungsdruck Menschen sprachlos und einsam machen kann.',
+      'Die Krawatte ist das zentrale Symbol für Anpassung und die Identität des Salaryman.',
+      'Die Parkbank ist ein Zwischenraum: nicht mehr völliger Rückzug, aber auch noch keine vollständige Rückkehr in die Gesellschaft.',
+      'Die Gespräche zwischen Taguchi und Ohara sind die eigentliche Handlung des Romans.',
+      'Flašar erzählt nicht laut oder dramatisch, sondern leise, reduziert und poetisch.',
+      'Am Ende steht kein klassisches Happy End, sondern ein vorsichtiger Neuanfang.',
+      'Der Roman macht deutlich, dass Menschen oft nicht durch Lösungen, sondern durch Zuhören gerettet werden.',
+    ],
+    zusammenfassung: '<b>Taguchi Hiro</b>, ein Hikikomori, geht nach langer Isolation in den Park und trifft dort täglich <b>Ohara Tetsu</b> mit Anzug und Krawatte. Ohara hat seinen Job verloren, tut aber so als würde er noch arbeiten. Durch stille Gespräche auf der <b>Parkbank</b> öffnen sich beide – sie erzählen von Scham, Verlust, Schuld und Druck. Als Ohara eines Tages nicht mehr kommt, beginnt Taguchi einen vorsichtigen Neuanfang. Kein Happy End, sondern eine leise Öffnung.',
+    fragen: [
+      { q: 'Was ist ein Hikikomori?', a: 'Mensch (meist jung), der sich über längere Zeit fast vollständig aus dem sozialen Leben zurückzieht.' },
+      { q: 'Was ist ein Salaryman?', a: 'Japanischer Büroangestellter, dessen Leben stark durch Arbeit, Pflicht und Anpassung geprägt ist.' },
+      { q: 'Was symbolisiert die Krawatte?', a: 'Anpassung, gesellschaftliche Rolle, Arbeitswelt und Pflicht – Ohara wird zunächst nur über dieses äußere Zeichen wahrgenommen.' },
+      { q: 'Woher stammt Flašar und was prägt ihre Themen?', a: 'Österreichischer Vater, japanische Mutter; geboren 1980 in St. Pölten. Studium: Germanistik & Romanistik (Wien). Schreibt über Identität, Einsamkeit, soziale Isolation.' },
+      { q: 'Was ist eine "Leerstelle" im literarischen Sinne?', a: 'Der Text erklärt etwas nicht vollständig – die Leserin/der Leser muss die Lücke selbst deuten.' },
+      { q: 'Was bedeutet "melancholisch" als Schreibstil?', a: 'Traurig, nachdenklich und leise schmerzhaft, aber nicht hoffnungslos.' },
+      { q: 'Was ist die Erzählperspektive?', a: 'Personale Erzählweise, stark auf Taguchi Hiro konzentriert.' },
+      { q: 'Was ist die Kernaussage des Romans?', a: 'Zuhören und menschliche Nähe können ein erster Schritt zurück ins Leben sein – Heilung geschieht leise, nicht spektakulär.' },
+    ]
+  },
+  {
+    id: 'jugend',
+    title: 'Jugend ohne Gott',
+    autor: 'Ödön von Horváth',
+    autorFull: 'Ödön Josip von Horváth',
+    geburtsjahr: '9. Dez. 1901, Fiume (heute Rijeka / Kroatien)',
+    sterbejahr: '1. Juni 1938, Paris (herabstürzender Ast im Gewitter)',
+    beruf: 'Schriftsteller, Dramatiker; Sohn eines Diplomaten; österreichisch-ungarischer Kleinadel; aufgewachsen in Belgrad, Budapest, München, Wien',
+    erscheinung: '1937 im Exil (Verlag Allert de Lange, Amsterdam)',
+    gattung: 'Roman / Politischer Zeitroman mit Kriminalstruktur',
+    epoche: 'Exilliteratur / Moderne',
+    epocheDesc: 'Literatur von Autoren, die wegen politischer Verfolgung im Ausland lebten oder veröffentlichten',
+    badge: 'badge-exil',
+    badgeText: 'Exilliteratur',
+    schreibstil: 'Kurze nüchterne Sätze · Parataxe · Ich-Perspektive · innere Monologe · dialogische Form (fast wie Theater) · Ellipsen · Leitmotive (Fischaugen, Kälte, Gott, Kästchen) · Ironie und NS-Sprachanklänge',
+    motive: ['Gott und Gewissen', 'Wahrheit und Lüge', 'Fischaugen / Kälte', 'Jugend und Erziehung', 'Faschismus und Propaganda', 'Schuld und Mitläufertum', 'Das Kästchen / Tagebuch', 'Zeltlager', 'Detektivmotiv', 'Augen / andere Augen'],
+    figuren: [
+      { name: 'Der Lehrer (Ich-Erzähler)', rolle: '34-jähriger Geschichte- & Geografielehrer', deutung: 'Anfangs feige und angepasst; dann wahrheitsliebend – klassischer Entwicklungsweg vom Mitläufer zum Gewissensmenschen' },
+      { name: 'N', rolle: 'Schüler, Mordopfer', deutung: 'Seine rassistischen Äußerungen lösen den Konflikt zwischen Lehrer und Klasse aus' },
+      { name: 'Z', rolle: 'Schüler, liebt Eva', deutung: 'Wird zunächst verdächtigt; stellt sich freiwillig, um Eva zu schützen' },
+      { name: 'T', rolle: 'Schüler, eigentlicher Mörder', deutung: 'Verkörpert extreme Gefühlskälte und die moralische Verrohung der Jugend durch das System' },
+      { name: 'Eva', rolle: 'Außenseiterin, Banden-Anführerin', deutung: 'Steht außerhalb der bürgerlichen Ordnung; zeigt soziale Not und Verwahrlosung' },
+      { name: 'Julius Caesar', rolle: 'Ehemaliger Lehrer, Außenseiter', deutung: 'Gesprächspartner des Lehrers; erkennt früh die Kälte der Zeit' },
+      { name: 'Der Pfarrer', rolle: 'Helfer', deutung: 'Hilft dem Lehrer über Gott, Schuld und Wahrheit nachzudenken; wichtig für dessen moralische Entwicklung' },
+      { name: 'Der Direktor', rolle: 'Mitläufer', deutung: 'Versteht den Lehrer teilweise, passt sich aber aus Angst an das System an' },
+    ],
+    kernfrage: 'Wie bleibt man moralisch, wenn ein ganzes System Unmenschlichkeit zur Norm macht?',
+    pruefungssaetze: [
+      'Horváth zeigt, dass Faschismus nicht nur politisch wirkt, sondern auch Denken, Sprache und Gefühle der Menschen verändert.',
+      'Der Lehrer ist kein klassischer Held, sondern ein Mitläufer, der erst lernen muss, seinem Gewissen zu folgen.',
+      'Die Jugend ohne Gott ist eine Jugend ohne Mitgefühl, Wahrheit und moralische Orientierung.',
+      'Der Mordfall ist nicht nur Kriminalhandlung, sondern Symbol für die moralische Zerstörung einer ganzen Gesellschaft.',
+      'Das Werk bleibt aktuell, weil es fragt, wie viel Schuld man trägt, wenn man Unrecht erkennt, aber schweigt.',
+    ],
+    zusammenfassung: 'Ein namenloser <b>Lehrer</b> (34, Geschichte & Geografie) erkennt, dass seine Schüler durch <b>Faschismus</b> emotional verroht sind. Im <b>Zeltlager</b> liest er heimlich das Tagebuch von Z – dadurch mitschuldig. Schüler <b>N</b> wird ermordet. Im Prozess entscheidet sich der Lehrer für die <b>Wahrheit</b>: verliert seine Stelle, gewinnt sein Gewissen. Täter ist <b>T</b>. Der Lehrer geht nach Afrika. 44 kurze unnummerierte Kapitel.',
+    fragen: [
+      { q: 'Was ist Exilliteratur?', a: 'Literatur von Autoren, die wegen politischer Verfolgung oder Diktatur im Ausland lebten oder dort veröffentlichten.' },
+      { q: 'Wie und wo starb Ödön von Horváth?', a: '1. Juni 1938 in Paris durch einen herabstürzenden Ast während eines Gewitters – mit nur 36 Jahren.' },
+      { q: 'Was unterrichtet der Lehrer und wie alt ist er?', a: 'Er unterrichtet Geschichte und Geografie und ist 34 Jahre alt.' },
+      { q: 'Was symbolisieren die "Fischaugen" der Schüler?', a: 'Gefühlskälte, Entmenschlichung und moralische Leere durch faschistische Erziehung.' },
+      { q: 'Warum fühlt sich der Lehrer mitschuldig am Mord?', a: 'Er hat heimlich das Tagebuch von Z gelesen und diese Grenzüberschreitung verschwiegen – Mitschuld durch Passivität und Schweigen.' },
+      { q: 'Was ist Parataxe?', a: 'Viele Hauptsätze stehen nebeneinander – macht den Stil knapp, hart und direkt.' },
+      { q: 'Was steht "Gott" im Roman für?', a: 'Nicht die Kirche, sondern Gewissen und Wahrheit – der Lehrer findet über die Wahrheit eine neue moralische Orientierung.' },
+      { q: 'Wie viele Kapitel hat der Roman und wie ist die Zeitstruktur?', a: '44 kurze, unnummerierte Kapitel; chronologische Handlung vom 25. März bis Herbst.' },
+    ]
+  }
+];
+
+let currentBook = 0;
+let currentCard = 0;
+let currentMode = 'steckbrief';
+let isFlipped = false;
+
+function getCards() {
+  const b = books[currentBook];
+  if (currentMode === 'steckbrief') {
+    const cards = [
+      { front: 'Autor: vollständiger Name & Lebensdaten', back: { type: 'steckbrief', data: [
+        { label: 'Voller Name', value: b.autorFull },
+        { label: 'Geboren', value: b.geburtsjahr },
+        { label: 'Gestorben', value: b.sterbejahr },
+        { label: 'Beruf / Hintergrund', value: b.beruf },
+      ]}},
+      { front: 'Werk: Erscheinungsjahr, Gattung, Epoche', back: { type: 'steckbrief', data: [
+        { label: 'Erscheinung', value: b.erscheinung },
+        { label: 'Gattung', value: b.gattung },
+        { label: 'Epoche', value: b.epoche },
+        { label: 'Epoche (erklärt)', value: b.epocheDesc },
+      ]}},
+    ];
+    if (b.handlungsort) {
+      cards.push({ front: 'Handlungsort und Zeit', back: { type: 'text', value: b.handlungsort }});
+    }
+    cards.push(
+      { front: 'Kernfrage / zentraler Konflikt', back: { type: 'text', value: b.kernfrage }},
+      { front: 'Schreibstil', back: { type: 'text', value: b.schreibstil }},
+      { front: 'Kurze Inhaltszusammenfassung', back: { type: 'html', value: b.zusammenfassung }},
+    );
+    return cards;
+  } else if (currentMode === 'fragen') {
+    return b.fragen.map(f => ({ front: f.q, back: { type: 'text', value: f.a }}));
+  } else if (currentMode === 'motive') {
+    return [
+      { front: 'Alle wichtigen Motive nennen', back: { type: 'motive', items: b.motive }},
+      ...b.figuren.map(f => ({ front: 'Figur: ' + f.name, back: { type: 'steckbrief', data: [
+        { label: 'Rolle', value: f.rolle },
+        { label: 'Prüfungsdeutung', value: f.deutung },
+      ]}})),
+    ];
+  } else {
+    return b.pruefungssaetze.map((s, i) => ({ front: 'Prüfungssatz ' + (i + 1), back: { type: 'text', value: s }}));
+  }
+}
+
+function renderCard() {
+  const cards = getCards();
+  const card = cards[currentCard];
+  const b = books[currentBook];
+  const pct = ((currentCard + 1) / cards.length * 100).toFixed(0);
+  document.getElementById('progress').style.width = pct + '%';
+  document.getElementById('counter').textContent = (currentCard + 1) + ' / ' + cards.length;
+  document.getElementById('btn-prev').disabled = currentCard === 0;
+  document.getElementById('btn-next').disabled = currentCard === cards.length - 1;
+
+  const front = document.getElementById('card-front');
+  front.innerHTML =
+    '<span class="epoch-badge ' + b.badge + '">' + b.badgeText + '</span>' +
+    '<p class="card-meta">' + b.title + ' · ' + b.autor + '</p>' +
+    '<p class="card-question">' + card.front + '</p>' +
+    '<p class="card-hint">Klicken zum Umdrehen</p>';
+
+  const back = document.getElementById('card-back');
+  let html = '<p class="answer-label-top">Antwort</p>';
+  const bd = card.back;
+  if (bd.type === 'steckbrief') {
+    html += '<div class="steckbrief-grid">';
+    bd.data.forEach(d => {
+      html += '<div class="sb-row"><span class="sb-label">' + d.label + '</span><span class="sb-value">' + d.value + '</span></div>';
+    });
+    html += '</div>';
+  } else if (bd.type === 'text') {
+    html += '<p class="answer-text">' + bd.value + '</p>';
+  } else if (bd.type === 'html') {
+    html += '<p class="answer-prose">' + bd.value + '</p>';
+  } else if (bd.type === 'motive') {
+    html += '<div class="motiv-wrap">' + bd.items.map(m => '<span class="motiv-tag">' + m + '</span>').join('') + '</div>';
+  }
+  back.innerHTML = html;
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('card').classList.toggle('flipped', isFlipped);
+  document.getElementById('flip-hint').textContent = isFlipped ? 'Noch einmal klicken zum Zurückdrehen' : 'Karte anklicken zum Umdrehen';
+}
+
+function nextCard() {
+  const cards = getCards();
+  if (currentCard < cards.length - 1) {
+    currentCard++;
+    isFlipped = false;
+    document.getElementById('card').classList.remove('flipped');
+    document.getElementById('flip-hint').textContent = 'Karte anklicken zum Umdrehen';
+    renderCard();
+  }
+}
+
+function prevCard() {
+  if (currentCard > 0) {
+    currentCard--;
+    isFlipped = false;
+    document.getElementById('card').classList.remove('flipped');
+    document.getElementById('flip-hint').textContent = 'Karte anklicken zum Umdrehen';
+    renderCard();
+  }
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  currentCard = 0;
+  isFlipped = false;
+  document.getElementById('card').classList.remove('flipped');
+  document.getElementById('flip-hint').textContent = 'Karte anklicken zum Umdrehen';
+  ['steckbrief','fragen','motive','pruefung'].forEach(m => {
+    document.getElementById('mode-' + m).classList.toggle('active', m === mode);
+  });
+  renderCard();
+}
+
+function initTabs() {
+  const tabs = document.getElementById('tabs');
+  books.forEach((b, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = b.title;
+    btn.onclick = () => {
+      currentBook = i;
+      currentCard = 0;
+      isFlipped = false;
+      document.getElementById('card').classList.remove('flipped');
+      document.getElementById('flip-hint').textContent = 'Karte anklicken zum Umdrehen';
+      document.querySelectorAll('.tab-btn').forEach((b, j) => b.classList.toggle('active', j === i));
+      renderCard();
+    };
+    tabs.appendChild(btn);
+  });
+}
+
+initTabs();
+renderCard();
+</script>
+</body>
+</html>
